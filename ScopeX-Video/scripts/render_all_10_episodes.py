@@ -8,8 +8,8 @@ import time
 import subprocess
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-FREECAD_PY = r"D:\SoftWare\freecad\bin\python.exe"
-RENDER_SCRIPT = r"d:\GITHUB\Video-Content\ScopeX-Video\scripts\render_episode.py"
+FREECAD_PY = r"C:\Program Files\FreeCAD 1.1\bin\python.exe"
+RENDER_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "render_episode.py")
 MAX_WORKERS = 4
 
 # Schedule heaviest Episode 10 first so it never becomes a straggler tail!

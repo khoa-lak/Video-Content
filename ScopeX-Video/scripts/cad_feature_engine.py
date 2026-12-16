@@ -31,6 +31,36 @@ def axis_bounds(bb, ax):
     return bb["zmin"], bb["zmax"], max(1.0, bb["zlen"])
 
 
+def make_datum_frame(bb, ax):
+    """Creates a clean 3D datum axis triad + bounding reference frame for Step 1."""
+    cx, cy, cz = bb["cx"], bb["cy"], bb["cz"]
+    x0, x1 = bb["xmin"], bb["xmax"]
+    y0, y1 = bb["ymin"], bb["ymax"]
+    z0, z1 = bb["zmin"], bb["zmax"]
+    pts = [
+        (FreeCAD.Vector(x0, y0, z0), FreeCAD.Vector(x1, y0, z0)),
+        (FreeCAD.Vector(x1, y0, z0), FreeCAD.Vector(x1, y1, z0)),
+        (FreeCAD.Vector(x1, y1, z0), FreeCAD.Vector(x0, y1, z0)),
+        (FreeCAD.Vector(x0, y1, z0), FreeCAD.Vector(x0, y0, z0)),
+        (FreeCAD.Vector(x0, y0, z1), FreeCAD.Vector(x1, y0, z1)),
+        (FreeCAD.Vector(x1, y0, z1), FreeCAD.Vector(x1, y1, z1)),
+        (FreeCAD.Vector(x1, y1, z1), FreeCAD.Vector(x0, y1, z1)),
+        (FreeCAD.Vector(x0, y1, z1), FreeCAD.Vector(x0, y0, z1)),
+        (FreeCAD.Vector(x0, y0, z0), FreeCAD.Vector(x0, y0, z1)),
+        (FreeCAD.Vector(x1, y0, z0), FreeCAD.Vector(x1, y0, z1)),
+        (FreeCAD.Vector(x1, y1, z0), FreeCAD.Vector(x1, y1, z1)),
+        (FreeCAD.Vector(x0, y1, z0), FreeCAD.Vector(x0, y1, z1)),
+    ]
+    lines = [Part.makeLine(a, b) for a, b in pts]
+    pad_x = max(4.0, bb["xlen"] * 0.25)
+    pad_y = max(4.0, bb["ylen"] * 0.25)
+    pad_z = max(4.0, bb["zlen"] * 0.25)
+    lines.append(Part.makeLine(FreeCAD.Vector(x0 - pad_x, cy, cz), FreeCAD.Vector(x1 + pad_x, cy, cz)))
+    lines.append(Part.makeLine(FreeCAD.Vector(cx, y0 - pad_y, cz), FreeCAD.Vector(cx, y1 + pad_y, cz)))
+    lines.append(Part.makeLine(FreeCAD.Vector(cx, cy, z0 - pad_z), FreeCAD.Vector(cx, cy, z1 + pad_z)))
+    return Part.makeCompound(lines)
+
+
 def make_crosshairs(bb, ax):
     cx, cy, cz = bb["cx"], bb["cy"], bb["cz"]
     xl, yl, zl = bb["xlen"] * 0.62, bb["ylen"] * 0.62, bb["zlen"] * 0.62
@@ -363,10 +393,25 @@ def build_part_cad_stages(part_meta):
     plunge_dist = max(25.0, min(90.0, alen * 0.85 + 22.0))
     plunge_vec = avec * plunge_dist
 
+    datum_frame = make_datum_frame(bb, ax)
+
+    # Rib / Chamfer highlight wires along top perimeter for extra CAD step
+    rib_wires = []
+    try:
+        top_w = base_wire.copy()
+        top_w.translate(avec * alen)
+        rib_wires.append(top_w)
+    except Exception:
+        pass
+    rib_wires.append(sk2_wire)
+    rib_sketch = safe_fuse_compound(rib_wires)
+
     return {
         "axis": ax,
+        "datum_frame": datum_frame,
         "sketch_1": sketch_1_shape,
         "sketch_2": pocket_sketch,
+        "rib_sketch": rib_sketch,
         "extrude_primary_fn": extrude_primary_fn,
         "blank_full": blank_full,
         "extrude_boss_fn": extrude_boss_fn,

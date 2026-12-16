@@ -10,8 +10,9 @@ import math
 import FreeCAD
 import Part
 
-FCSTD_PATH = r"d:\GITHUB\Video-Content\ScopeX-Video\ScopeX-Grantry.FCStd"
-OUT_DIR = r"C:\Users\kemch\.gemini\antigravity\brain\cd829967-d905-4a20-b76c-f8d71c008cc3\scratch\all_parts_cache"
+PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FCSTD_PATH = os.path.join(PROJECT_DIR, "ScopeX-Grantry.FCStd")
+OUT_DIR = r"C:\Users\KhoaAnh\.gemini\antigravity\brain\210b2b7e-8887-4035-b905-f892c6f253a9\scratch\all_parts_cache"
 os.makedirs(OUT_DIR, exist_ok=True)
 
 ALL_MODULES = [
